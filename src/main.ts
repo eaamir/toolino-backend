@@ -26,6 +26,7 @@ async function bootstrap() {
   app.enableCors({
     origin: configService.get<string>('FRONTEND_URL'),
     credentials: true,
+    exposedHeaders: ['X-Original-Size', 'X-Compressed-Size'],
   });
 
   app.useGlobalPipes(
