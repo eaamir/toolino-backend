@@ -1,12 +1,3 @@
-// import { NestFactory } from '@nestjs/core';
-// import { AppModule } from './app.module.js';
-
-// async function bootstrap() {
-//   const app = await NestFactory.create(AppModule);
-//   await app.listen(process.env.PORT ?? 3000);
-// }
-// await bootstrap();
-
 import { ValidationPipe } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
 import { ConfigService } from '@nestjs/config';
@@ -17,14 +8,18 @@ import { AppModule } from './app.module.js';
 
 async function bootstrap() {
   const app = await NestFactory.create(AppModule);
+
   app.use(cookieParser());
 
   const configService = app.get(ConfigService);
 
+  const frontendUrl = configService.getOrThrow<string>('FRONTEND_URL');
+  const port = Number(configService.get<string>('PORT') || 4000);
+
   app.setGlobalPrefix('api');
 
   app.enableCors({
-    origin: configService.get<string>('FRONTEND_URL'),
+    origin: frontendUrl.split(',').map((url) => url.trim()),
     credentials: true,
     exposedHeaders: ['X-Original-Size', 'X-Compressed-Size'],
   });
@@ -48,12 +43,9 @@ async function bootstrap() {
 
   SwaggerModule.setup('api/docs', app, document);
 
-  const port = configService.get<number>('PORT') || 4000;
+  await app.listen(port, '0.0.0.0');
 
-  await app.listen(port);
-
-  console.log(`Toolino API: http://localhost:${port}/api`);
-  console.log(`Swagger: http://localhost:${port}/api/docs`);
+  console.log(`Toolino API listening on port ${port}`);
 }
 
-bootstrap();
+void bootstrap();

@@ -18,7 +18,9 @@ RUN npm ci
 COPY . .
 
 # Generate Prisma Client
-RUN DATABASE_URL="postgresql://toolino:build_placeholder@localhost:5432/toolino?schema=public" npx prisma generate
+RUN DIRECT_URL="postgresql://toolino:build_placeholder@localhost:5432/toolino?schema=public" \
+    DATABASE_URL="postgresql://toolino:build_placeholder@localhost:5432/toolino?schema=public" \
+    npx prisma generate
 
 # Build NestJS
 RUN npm run build

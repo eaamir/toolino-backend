@@ -34,3 +34,6 @@ Dockerfile*
 compose*.yaml
 compose*.yml
 .dockerignore
+toolino-backup.dump
+tmp/pdf/*
+!tmp/pdf/.gitkeep

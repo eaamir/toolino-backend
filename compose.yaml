@@ -30,18 +30,6 @@ services:
     depends_on:
       postgres:
         condition: service_healthy
-  ghostscript:
-    build:
-      context: .
-      dockerfile: Dockerfile.ghostscript
-    container_name: toolino-ghostscript
-    restart: unless-stopped
-    volumes:
-      - ./tmp/pdf:/work
-    mem_limit: 512m
-    cpus: 1.0
-    pids_limit: 64
-    command: [ "sh", "-c", "tail -f /dev/null" ]
 
 volumes:
   toolino_postgres_data:

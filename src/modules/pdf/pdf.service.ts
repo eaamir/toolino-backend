@@ -81,43 +81,22 @@ export class PdfService implements OnModuleInit, OnModuleDestroy {
     const inputPath = join(this.pdfDirectory, inputFilename);
     const outputPath = join(this.pdfDirectory, outputFilename);
 
-    const dockerInputPath = `/work/${inputFilename}`;
-    const dockerOutputPath = `/work/${outputFilename}`;
-
     try {
       await mkdir(this.pdfDirectory, { recursive: true });
-
       await writeFile(inputPath, fileBuffer);
 
-      // بررسی فعال بودن کانتینر Ghostscript
-      await execFileAsync(
-        'docker',
-        ['inspect', '--format={{.State.Running}}', 'toolino-ghostscript'],
-        {
-          timeout: 10_000,
-          maxBuffer: 10 * 1024 * 1024,
-        },
-      ).then(({ stdout }) => {
-        if (stdout.trim() !== 'true') {
-          throw new Error('Ghostscript container is not running.');
-        }
-      });
-
-      // اعتبارسنجی ساختار واقعی PDF
+      // اعتبارسنجی ساختار واقعی PDF با Ghostscript
       try {
         await execFileAsync(
-          'docker',
+          'gs',
           [
-            'exec',
-            'toolino-ghostscript',
-            'gs',
             '-dSAFER',
             '-dPDFSTOPONERROR',
             '-sDEVICE=nullpage',
             '-dBATCH',
             '-dNOPAUSE',
             '-dQUIET',
-            dockerInputPath,
+            inputPath,
           ],
           {
             timeout: 30_000,
@@ -126,45 +105,38 @@ export class PdfService implements OnModuleInit, OnModuleDestroy {
         );
       } catch (error) {
         const processError = error as NodeJS.ErrnoException & {
-          code?: number | string;
           killed?: boolean;
           signal?: string;
         };
 
-        // خطاهای زیرساختی نباید به خطای PDF تبدیل شوند.
+        // خطای نصب نبودن Ghostscript یا Timeout
+        // نباید به خطای نامعتبر بودن PDF تبدیل شود.
         if (
-          processError.code === 'ENOENT' ||
+          typeof processError.code !== 'number' ||
           processError.killed ||
           processError.signal
         ) {
           throw error;
         }
 
-        // خروج غیرصفر Ghostscript در مرحله اعتبارسنجی
-        if (typeof processError.code === 'number') {
-          throw new BadRequestException(
-            'ساختار فایل PDF معتبر نیست یا فایل آسیب‌دیده است.',
-          );
-        }
-
-        throw error;
+        throw new BadRequestException(
+          'ساختار فایل PDF معتبر نیست یا فایل آسیب‌دیده است.',
+        );
       }
 
       // فشرده‌سازی PDF
       await execFileAsync(
-        'docker',
+        'gs',
         [
-          'exec',
-          'toolino-ghostscript',
-          'gs',
+          '-dSAFER',
           '-sDEVICE=pdfwrite',
           '-dCompatibilityLevel=1.5',
           '-dNOPAUSE',
           '-dQUIET',
           '-dBATCH',
           `-dPDFSETTINGS=${this.compressionSettings[level]}`,
-          `-sOutputFile=${dockerOutputPath}`,
-          dockerInputPath,
+          `-sOutputFile=${outputPath}`,
+          inputPath,
         ],
         {
           timeout: 120_000,
