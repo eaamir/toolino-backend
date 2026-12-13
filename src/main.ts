@@ -3,6 +3,7 @@ import { NestFactory } from '@nestjs/core';
 import { ConfigService } from '@nestjs/config';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 import cookieParser from 'cookie-parser';
+import type { CorsOptions } from 'cors';
 
 import { AppModule } from './app.module.js';
 
@@ -13,16 +14,30 @@ async function bootstrap() {
 
   const configService = app.get(ConfigService);
 
-  const frontendUrl = configService.getOrThrow<string>('FRONTEND_URL');
+  const frontendUrls = [
+    configService.getOrThrow<string>('FRONTEND_URL'),
+    'https://toolino-02.vercel.app',
+    'https://toolinoo.ir',
+    'https://www.toolinoo.ir',
+  ];
+
   const port = Number(configService.get<string>('PORT') || 4000);
 
   app.setGlobalPrefix('api');
 
-  app.enableCors({
-    origin: frontendUrl.split(',').map((url) => url.trim()),
+  const corsOptions: CorsOptions = {
+    origin: (origin, callback) => {
+      if (!origin || frontendUrls.includes(origin)) {
+        callback(null, true);
+      } else {
+        callback(new Error('Not allowed by CORS'));
+      }
+    },
     credentials: true,
     exposedHeaders: ['X-Original-Size', 'X-Compressed-Size'],
-  });
+  };
+
+  app.enableCors(corsOptions);
 
   app.useGlobalPipes(
     new ValidationPipe({
