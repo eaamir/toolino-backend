@@ -16,6 +16,8 @@ async function bootstrap() {
 
   const frontendUrls = [
     configService.getOrThrow<string>('FRONTEND_URL'),
+    'http://localhost:3000',
+    'http://127.0.0.1:3000',
     'https://toolino-02.vercel.app',
     'https://toolinoo.ir',
     'https://www.toolinoo.ir',
